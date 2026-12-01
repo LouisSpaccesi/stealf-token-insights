@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stealf Token Insights</title>
+<style>
+  :root { --bg:#0B0B0A; --card:#161614; --raised:#1C1B19; --ink:#F1ECE1; --ink2:#A09C94; --ink3:#8A8780; --gain:#7EA688; --loss:#E26C55; --warn:#E0B15A; --line:rgba(241,236,225,.12); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:40px 16px 64px; }
+  h1 { font-size:28px; margin:0 0 6px; letter-spacing:-.01em; }
+  .lead { color:var(--ink2); margin:0 0 28px; }
+  section { background:var(--card); border-radius:20px; padding:20px; margin-bottom:16px; }
+  h2 { font-size:18px; margin:0 0 4px; }
+  .hint { color:var(--ink2); font-size:14px; margin:0 0 14px; }
+  form { display:flex; gap:8px; flex-wrap:wrap; }
+  input { flex:1 1 280px; min-width:0; background:var(--raised); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font:14px ui-monospace,Menlo,monospace; }
+  button { background:#C9C9CC; color:#0B0B0A; border:0; border-radius:12px; padding:12px 16px; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .chip { font-size:13px; color:var(--ink2); border:1px solid var(--line); border-radius:999px; padding:4px 10px; cursor:pointer; background:none; font-weight:400; }
+  .result { margin-top:16px; }
+  .verdict { display:flex; align-items:center; gap:10px; font-weight:600; font-size:18px; }
+  .dot { width:10px; height:10px; border-radius:50%; }
+  .summary { margin:6px 0 10px; }
+  ul { margin:0; padding-left:18px; color:var(--ink2); font-size:14px; }
+  .attr { display:inline-block; margin-top:12px; font-size:13px; color:var(--ink3); }
+  .totals { display:flex; gap:24px; flex-wrap:wrap; margin-bottom:12px; }
+  .totals div span { display:block; color:var(--ink2); font-size:13px; }
+  .totals div b { font-size:22px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { padding:8px 4px; border-top:1px solid var(--line); text-align:right; }
+  td:first-child, th:first-child { text-align:left; }
+  th { color:var(--ink2); font-weight:400; }
+  .gain { color:var(--gain); } .loss { color:var(--loss); }
+  .err { color:var(--loss); font-size:14px; }
+  footer { color:var(--ink3); font-size:13px; text-align:center; margin-top:24px; }
+  a { color:inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Know what you're buying</h1>
+  <p class="lead">The token safety check and PnL built into the Stealf wallet, as a standalone demo.</p>
+
+  <section>
+    <h2>Check a token before you swap</h2>
+    <p class="hint">Paste a Solana token address. You get a plain-English verdict: can the issuer freeze or mint, is it a honeypot, how deep is the liquidity, who holds it, is everyone selling.</p>
+    <form id="tokenForm">
+      <input id="mint" placeholder="Token mint address" autocomplete="off" spellcheck="false">
+      <button type="submit">Check</button>
+    </form>
+    <div class="chips">
+      <button class="chip" data-mint="METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta">META</button>
+      <button class="chip" data-mint="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button>
+      <button class="chip" data-mint="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v">USDC</button>
+    </div>
+    <div id="tokenResult" class="result"></div>
+  </section>
+
+  <section>
+    <h2>Your profit and loss</h2>
+    <p class="hint">Connect a Solana wallet or paste any address to see realized and unrealized PnL per token.</p>
+    <form id="pnlForm">
+      <input id="wallet" placeholder="Wallet address" autocomplete="off" spellcheck="false">
+      <button type="button" class="ghost" id="connect">Connect Phantom</button>
+      <button type="submit">Show PnL</button>
+    </form>
+    <div id="pnlResult" class="result"></div>
+  </section>
+
+  <footer>Stealf, a privacy-first wallet on Solana · <a href="https://stealf.xyz">stealf.xyz</a></footer>
+</main>
+<script>
+  const COLORS = { good: 'var(--gain)', neutral: 'var(--ink2)', warn: 'var(--warn)', bad: 'var(--loss)' };
+  const ATTR = '<a class="attr" href="https://www.coingecko.com/en/api/?utm_source=stealf&utm_medium=referral" target="_blank" rel="noopener">Powered by CoinGecko API</a>';
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const usd = (v) => (v < 0 ? '−' : '+') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const tone = (v) => (v > 0.004 ? 'gain' : v < -0.004 ? 'loss' : '');
+
+  async function get(url) {
+    const res = await fetch(url);
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || 'Something went wrong');
+    return body;
+  }
+
+  async function checkToken(mint) {
+    const out = document.getElementById('tokenResult');
+    out.innerHTML = '<p class="hint">Checking…</p>';
+    try {
+      const s = await get('/api/tokens/' + encodeURIComponent(mint.trim()) + '/safety');
+      const e = s.explanation;
+      out.innerHTML =
+        '<div class="verdict"><span class="dot" style="background:' + COLORS[e.tone] + '"></span>' + esc(e.label) + '</div>' +
+        '<p class="summary">' + esc(e.summary) + '</p>' +
+        (e.details.length ? '<ul>' + e.details.map((d) => '<li>' + esc(d) + '</li>').join('') + '</ul>' : '') + ATTR;
+    } catch (err) {
+      out.innerHTML = '<p class="err">' + esc(err.message) + '</p>';
+    }
+  }
+
+  async function showPnl(address) {
+    const out = document.getElementById('pnlResult');
+    out.innerHTML = '<p class="hint">Loading…</p>';
+    try {
+      const p = await get('/api/wallets/' + encodeURIComponent(address.trim()) + '/pnl');
+      if (!p.available) { out.innerHTML = '<p class="hint">PnL needs a CoinGecko Analyst key.</p>'; return; }
+      const rows = p.tokens.map((t) =>
+        '<tr><td>' + esc(t.symbol || t.mint.slice(0, 6)) + '</td>' +
+        '<td class="' + tone(t.unrealizedUsd || 0) + '">' + (t.unrealizedUsd == null ? '—' : usd(t.unrealizedUsd)) + '</td>' +
+        '<td class="' + tone(t.realizedUsd || 0) + '">' + (t.realizedUsd == null ? '—' : usd(t.realizedUsd)) + '</td>' +
+        '<td>' + (t.averageBuyUsd == null ? '—' : '$' + Number(t.averageBuyUsd.toPrecision(4))) + '</td></tr>').join('');
+      out.innerHTML =
+        '<div class="totals"><div><span>Unrealized</span><b class="' + tone(p.unrealizedUsd) + '">' + usd(p.unrealizedUsd) + '</b></div>' +
+        '<div><span>Realized</span><b class="' + tone(p.realizedUsd) + '">' + usd(p.realizedUsd) + '</b></div></div>' +
+        (rows ? '<table><tr><th>Token</th><th>Unrealized</th><th>Realized</th><th>Avg buy</th></tr>' + rows + '</table>' : '<p class="hint">No trades found for this wallet.</p>') + ATTR;
+    } catch (err) {
+      out.innerHTML = '<p class="err">' + esc(err.message) + '</p>';
+    }
+  }
+
+  document.getElementById('tokenForm').addEventListener('submit', (e) => { e.preventDefault(); checkToken(document.getElementById('mint').value); });
+  document.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => { document.getElementById('mint').value = b.dataset.mint; checkToken(b.dataset.mint); }));
+  document.getElementById('pnlForm').addEventListener('submit', (e) => { e.preventDefault(); showPnl(document.getElementById('wallet').value); });
+  document.getElementById('connect').addEventListener('click', async () => {
+    const provider = window.phantom?.solana ?? window.solana;
+    if (!provider?.isPhantom) { window.open('https://phantom.app/', '_blank'); return; }
+    try {
+      const { publicKey } = await provider.connect();
+      document.getElementById('wallet').value = publicKey.toString();
+      showPnl(publicKey.toString());
+    } catch { /* the user closed the prompt */ }
+  });
+</script>
+</body>
+</html>

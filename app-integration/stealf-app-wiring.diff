@@ -1,0 +1,102 @@
+diff --git a/app/public-balance.tsx b/app/public-balance.tsx
+index eeed147c..717cf620 100644
+--- a/app/public-balance.tsx
++++ b/app/public-balance.tsx
+@@ -15,6 +15,8 @@ import { useSafeRouter } from '@/src/lib/useSafeRouter';
+ import { usePriceChanges } from '@/src/features/solana/hooks/usePriceChanges';
+ import { dayChange } from '@/src/features/wallet-detail/lib/dayChange';
+ import { STABLE_MINTS } from '@/src/features/wallet-detail/lib/stables';
++import { WalletPnlCard } from '@/src/features/insights/components/TokenInsights';
++import { useBalanceVisibility } from '@/src/features/wallet/BalanceVisibilityContext';
+ 
+ // Send goes straight to the public flow, not the /send-choice hub: neither of
+ // the hub's other options can spend this balance — private send draws on the
+@@ -34,6 +36,7 @@ export default function PublicBalanceScreen() {
+   const router = useSafeRouter();
+   const { user } = useAuth();
+   const bal = useBalance(user?.bankWallet ?? null);
++  const { hidden } = useBalanceVisibility();
+   const tokens = bal.data?.tokens ?? [];
+   const mintOf = (mint: string | null) => mint ?? SOL_MINT;
+   const changes = usePriceChanges(
+@@ -76,6 +79,7 @@ export default function PublicBalanceScreen() {
+         <View>
+           <PendingOpStrip />
+           <JitoSwapCta />
++          <WalletPnlCard hidden={hidden} />
+         </View>
+       }
+       bottomBar={<QuickActionMenu actions={ACTIONS} />}
+diff --git a/src/features/swap/screens/SwapScreen.tsx b/src/features/swap/screens/SwapScreen.tsx
+index fc2ebc44..778f57cd 100644
+--- a/src/features/swap/screens/SwapScreen.tsx
++++ b/src/features/swap/screens/SwapScreen.tsx
+@@ -14,6 +14,10 @@ import {
+   maxSpendable,
+   SOL_FEE_RESERVE,
+ } from '@/src/features/send/lib/amount';
++import {
++  SwapSafetyNotice,
++  useSwapSafetyRow,
++} from '@/src/features/insights/components/TokenInsights';
+ import { useAuth } from '@/src/features/onboarding/context/AuthContext';
+ import { useBalance } from '@/src/features/bank/hooks/useBalance';
+ import { useToast } from '@/src/components/toast/ToastContext';
+@@ -394,6 +398,9 @@ export function SwapScreen({
+   const unverified = [payToken, receiveToken].filter(
+     (t): t is SwapToken => !!t && isUnverifiedToken(t),
+   );
++  const riskMint =
++    [receiveToken, payToken].find((t) => t && !t.curated)?.mint ?? null;
++  const safetyRow = useSwapSafetyRow(riskMint);
+ 
+   const closePicker = () => {
+     setPickerSide(null);
+@@ -565,6 +572,7 @@ export function SwapScreen({
+           ) : null}
+         </View>
+ 
++        <SwapSafetyNotice mint={riskMint} />
+         {unverified.length > 0 ? (
+           <InfoLine
+             tint={WARNING_TINT}
+@@ -650,6 +658,7 @@ export function SwapScreen({
+                 },
+               ]
+             : []),
++          ...(safetyRow ? [safetyRow] : []),
+           ...(unverified.length > 0
+             ? [
+                 {
+diff --git a/src/features/token/screens/TokenDetailScreen.tsx b/src/features/token/screens/TokenDetailScreen.tsx
+index bb4e5633..0ce28d06 100644
+--- a/src/features/token/screens/TokenDetailScreen.tsx
++++ b/src/features/token/screens/TokenDetailScreen.tsx
+@@ -26,6 +26,10 @@ import {
+ import { openExternal } from '@/src/lib/openExternal';
+ import { knownUsdLabel } from '@/src/lib/usd';
+ import { useSafeRouter } from '@/src/lib/useSafeRouter';
++import {
++  TokenPnlSection,
++  TokenSafetySection,
++} from '@/src/features/insights/components/TokenInsights';
+ import { AboutList, type AboutItem } from '../components/AboutList';
+ import { BalanceRow } from '../components/BalanceRow';
+ import { HolderRewardsRow } from '../components/HolderRewardsRow';
+@@ -284,6 +288,7 @@ export function TokenDetailScreen({ tokenKey }: { tokenKey: TokenKey }) {
+                 changeColor={TONE_COLOR[toneOf(holdingMove?.usd)]}
+               />
+             )}
++            <TokenPnlSection mint={tokenKey.mint} hidden={hidden} />
+             {tokenKey.mint === STEALF_MINT ? (
+               <HolderRewardsRow
+                 priceUsd={view.priceUsd}
+@@ -293,6 +298,8 @@ export function TokenDetailScreen({ tokenKey }: { tokenKey: TokenKey }) {
+             ) : null}
+           </View>
+ 
++          <TokenSafetySection mint={tokenKey.mint} />
++
+           <View style={{ marginTop: 16 }}>
+             <AboutList items={about} />
+           </View>
