@@ -74,6 +74,9 @@
   .skeleton { color:var(--ink3); font-size:14px; }
   .two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   @media (max-width:640px) { .two { grid-template-columns:1fr; } h1 { font-size:28px; } }
+  .card.app { display:flex; align-items:center; gap:16px; flex-wrap:wrap; border:1px solid var(--line); }
+  .card.app > div { flex:1 1 320px; }
+  a.dl { background:#D7D5CF; color:#0B0B0A; border-radius:12px; padding:12px 18px; font-weight:700; text-decoration:none; white-space:nowrap; }
   footer { color:var(--ink3); font-size:13px; text-align:center; margin-top:28px; }
 </style>
 </head>
@@ -83,6 +86,7 @@
     <div class="brand">Stealf <span>Token Insights</span></div>
     <div class="links">
       <a href="https://youtu.be/EsZK8y5nLkU" target="_blank" rel="noopener">Demo video</a>
+      <a href="https://github.com/LouisSpaccesi/stealf-token-insights/releases/latest/download/stealf-insights-hackathon.apk">Android app</a>
       <a href="https://github.com/LouisSpaccesi/stealf-token-insights" target="_blank" rel="noopener">GitHub</a>
       <a href="https://stealf.xyz" target="_blank" rel="noopener">stealf.xyz</a>
     </div>
@@ -90,6 +94,14 @@
 
   <h1>Know what you buy,<br>before you buy it.</h1>
   <p class="lead">The token checks and weekly recap built into the Stealf wallet, as a web demo. Every answer is written for people new to crypto, and every number comes from the CoinGecko API.</p>
+
+  <div class="card app">
+    <div>
+      <h2>Try it in the real Stealf app</h2>
+      <p class="hint" style="margin:0">Every feature on this page, inside the Stealf wallet for Android: the check before each swap, Quick look on every token page, the Monday recap on Home and Popular today. Sign in with Google or email.</p>
+    </div>
+    <a class="dl" href="https://github.com/LouisSpaccesi/stealf-token-insights/releases/latest/download/stealf-insights-hackathon.apk">Download for Android (APK)</a>
+  </div>
 
   <nav class="tabs">
     <button data-tab="token" class="on">Check a token</button>

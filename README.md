@@ -4,7 +4,8 @@
 
 Long Tail hackathon (CoinGecko API × Superteam), **Consumer Apps** track.
 
-- **Live app:** Stealf on [Google Play](https://play.google.com/store/apps/details?id=com.stealf.app) and [TestFlight](https://testflight.apple.com/join/TXbFmeER) (the hackathon build with the feature switched on is shown in the video)
+- **Try it in the app (Android):** [stealf-insights-hackathon.apk](https://github.com/LouisSpaccesi/stealf-token-insights/releases/latest/download/stealf-insights-hackathon.apk), the real Stealf app on mainnet with every insight switched on and the Monday recap unlocked any day. It shares the Play Store package id, so uninstall Stealf from Google Play first if you have it.
+- **Live app:** Stealf on [Google Play](https://play.google.com/store/apps/details?id=com.stealf.app) and [TestFlight](https://testflight.apple.com/join/TXbFmeER) (the store builds don't have the insights switched on yet)
 - **Live web demo:** https://web-production-cb696b96.up.railway.app (or run it locally in two minutes, see [Run it](#run-it))
 - **Demo video (2 min):** https://youtu.be/EsZK8y5nLkU
 

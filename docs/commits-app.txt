@@ -1,3 +1,4 @@
+4258b309 2026-12-11 fix(token): look up unknown mints so Popular tokens show their name
 edf79ab8 2026-12-11 fix(insights): recap transfers read '12 transfers' when the tokens have no known price
 8c776de0 2026-12-11 feat(insights): the weekly recap opens once on Monday and stays on Home; preview-Monday flag for demo builds
 58003bad 2026-12-10 fix(insights): Home market cards keep their row layout (static press style)
