@@ -7,6 +7,8 @@ export interface SafetyView {
   tone: SafetyTone;
   /** One line for the swap screen. */
   summary: string;
+  /** "very few holders": the compact reason after the label. */
+  headline: string;
   /** Lines for the token page, most serious first. */
   details: string[];
 }
@@ -48,10 +50,10 @@ function pct(v: number): string {
   return `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}%`;
 }
 
-export function safetyView(
+function buildView(
   s: TokenSafety,
   now: number = Date.now(),
-): SafetyView {
+): Omit<SafetyView, 'headline'> & { reasons: string[] } {
   const reasons = s.flags
     .map((f) => FLAG_TEXT[f])
     .filter((x): x is string => !!x);
@@ -70,6 +72,7 @@ export function safetyView(
   switch (s.level) {
     case 'trusted':
       return {
+        reasons,
         label: 'Listed by Stealf',
         tone: 'good',
         summary: 'Listed by Stealf.',
@@ -77,6 +80,7 @@ export function safetyView(
       };
     case 'ok':
       return {
+        reasons,
         label: 'Low risk',
         tone: 'good',
         summary: 'No red flags found.',
@@ -84,6 +88,7 @@ export function safetyView(
       };
     case 'caution':
       return {
+        reasons,
         label: 'Use caution',
         tone: 'warn',
         summary: `${reasons[0] ?? 'Some risk signals'}. Check the token before you swap.`,
@@ -91,6 +96,7 @@ export function safetyView(
       };
     case 'danger':
       return {
+        reasons,
         label: 'High risk',
         tone: 'bad',
         summary: `${reasons[0] ?? 'Serious risk signals'}. Swapping into it is risky.`,
@@ -98,6 +104,7 @@ export function safetyView(
       };
     default:
       return {
+        reasons,
         label: 'Unknown',
         tone: 'neutral',
         summary:
@@ -105,4 +112,22 @@ export function safetyView(
         details: ['No data on this token yet'],
       };
   }
+}
+
+const LOWER_FIRST = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
+export function safetyView(
+  s: TokenSafety,
+  now: number = Date.now(),
+): SafetyView {
+  const { reasons, ...view } = buildView(s, now);
+  const headline =
+    s.level === 'caution' || s.level === 'danger'
+      ? LOWER_FIRST(reasons[0] ?? 'some risk signals')
+      : s.level === 'ok'
+        ? 'no red flags found'
+        : s.level === 'trusted'
+          ? 'listed by Stealf'
+          : 'no data on this token yet';
+  return { ...view, headline };
 }

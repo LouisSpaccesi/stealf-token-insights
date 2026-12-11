@@ -1,12 +1,12 @@
 # Stealf Token Insights
 
-**Know what you're buying, and what you've made.** A pre-swap token safety check and a wallet PnL view, built into [Stealf](https://stealf.xyz), a privacy-first Solana wallet, and powered by the CoinGecko API.
+**Know what you're buying, and what you've made.** Plain-language token checks, live market activity and a weekly wallet recap, built into [Stealf](https://stealf.xyz), a privacy-first Solana wallet, and powered by the CoinGecko API. Made for people who are new to crypto.
 
 Long Tail hackathon (CoinGecko API × Superteam), **Consumer Apps** track.
 
 - **Live app:** Stealf on [Google Play](https://play.google.com/store/apps/details?id=com.stealf.app) and [TestFlight](https://testflight.apple.com/join/TXbFmeER) (the hackathon build with the feature switched on is shown in the video)
-- **Web demo of the same engine:** run it locally in two minutes, see [Run it](#run-it)
-- **Demo video (3 min):** _link added at submission_
+- **Web demo of the same engine:** _hosted link added at submission_, or run it locally in two minutes, see [Run it](#run-it)
+- **Demo video (2 min):** _link added at submission_
 
 ## The problem
 
@@ -31,25 +31,47 @@ Two rules keep it honest. Regulated stablecoins (EURC, PYUSD) keep a freeze auth
 
 **2. Profit and loss.** The public balance screen shows unrealized and realized PnL for the whole wallet. Each token page adds a "Profit / loss" row: unrealized PnL, realized PnL and the average buy price. Balances can be hidden with one tap, and the PnL hides with them.
 
+**3. Quick look, on every token page.** Four questions a beginner actually asks, answered in one sentence each, with a colored dot:
+
+| Question | Answer, for example | From |
+| --- | --- | --- |
+| Is it safe? | "Be careful. Started trading less than 2 days ago." | token info + pools |
+| What are people doing? | "More people are selling than buying right now." | buy vs sell volume of the latest trades |
+| Who owns it? | "A few wallets own most of it, so the price can swing a lot." | top holders' share of supply |
+| How am I doing? | "You're up $20.33 on what you hold." | wallet PnL |
+
+Everything else is behind **See details**, one tap away: the full safety card, the **latest trades live** (buys and sells across every pool, refreshed every 20 s, each linked to Solscan) and the **top 10 holders** with their share of the supply.
+
+**4. Weekly recap, every Monday.** On Monday the recap opens on its own, once; after that it stays on Home, one tap away. In plain words: how much the wallet went up or down last week, trades, what was sent and received, how each held token moved, and the **top 5 and bottom 5 of the week**, picked only among the 100 biggest Solana-native tokens (bridged copies like STRK or WLFI and stablecoins are left out).
+
+**5. Popular on Solana today.** The tokens people trade most today, only CoinGecko-listed ones with at least $50K of liquidity, each with a safety badge; a token the check rates dangerous never makes the list.
+
 ## Screenshots
 
-| Safety check: established token | Safety check: brand-new token |
-| --- | --- |
-| ![Low risk verdict](docs/screenshots/web-token-low-risk.png) | ![Use caution verdict](docs/screenshots/web-token-caution.png) |
+In the Stealf app: swap check on a 1-day-old token, its Quick look, live trades and top holders, the weekly recap, popular tokens today.
 
-| Wallet PnL | In the Stealf app |
+![Stealf app tour](docs/screenshots/app-tour.png)
+
+| Web demo: safety check | Web demo: wallet PnL |
 | --- | --- |
-| ![Wallet PnL](docs/screenshots/web-wallet-pnl.png) | _app screenshots added at submission_ |
+| ![Low risk verdict](docs/screenshots/web-token-low-risk.png) | ![Wallet PnL](docs/screenshots/web-wallet-pnl.png) |
 
 ## How CoinGecko API is used
 
-Three onchain endpoints, all on Solana (`network = solana`), called from the server with the key in the `x-cg-pro-api-key` header:
+All calls are made server side with the key in the `x-cg-pro-api-key` header (onchain endpoints on `network = solana`):
 
 | Endpoint | What we read | Used for |
 | --- | --- | --- |
 | `GET /onchain/networks/solana/tokens/{address}/info` | `gt_score`, `mint_authority`, `freeze_authority`, `is_honeypot`, `holders.count`, `holders.distribution_percentage.top_10`, `developer_holding_percentage`, `gt_verified`, `coingecko_coin_id` | The verdict and most of its reasons |
 | `GET /onchain/networks/solana/tokens/{address}/pools` | `reserve_in_usd`, `pool_created_at`, `transactions.h24.buys/sells`, `volume_usd.h24` | Liquidity, token age, 24 h sell pressure |
-| `GET /onchain/wallets/{address}/pnl?networks=solana` (Analyst plan) | `total_realized_pnl_usd`, `total_unrealized_pnl_usd`, `token_stats[]` | Wallet and per-token PnL |
+| `GET /onchain/wallets/{address}/pnl?networks=solana` (Analyst) | `total_realized_pnl_usd`, `total_unrealized_pnl_usd`, `token_stats[]` | Wallet and per-token PnL, "How am I doing?" |
+| `GET /onchain/networks/solana/tokens/{address}/top_holders` (Analyst) | `holders[].address/label/percentage/value` | Top holders, "Who owns it?" |
+| `GET /onchain/networks/solana/tokens/{address}/trades` (Analyst) | `kind`, `volume_in_usd`, token amounts and prices, `block_timestamp`, `is_anomalous` | Live trades feed, "What are people doing?" |
+| `GET /onchain/networks/solana/trending_pools?include=base_token` | pool liquidity, 24 h change, base token `coingecko_coin_id` | Popular on Solana today |
+| `GET /coins/markets?category=solana-ecosystem&price_change_percentage=7d` + `GET /coins/list?include_platform=true` | market cap rank, 7 d change, platforms | Top 5 / bottom 5 of the week, Solana-native only |
+| `GET /onchain/wallets/{address}/balances?networks=solana` (Analyst) | balances, prices, `coingecko_coin_id` | Weekly recap: what the wallet holds |
+| `GET /onchain/networks/solana/wallets/{address}/trades` and `/transfers` with `from`/`to` (Analyst) | the week's trades and transfers | Weekly recap: activity |
+| `GET /coins/{id}/history`, `GET /onchain/networks/solana/tokens/{address}/ohlcv/day` (Analyst) | price at the start and end of the week | Weekly recap: each token's move |
 
 The data drives the product: every line of the verdict comes from these fields, and the rules are in one pure function ([`server/src/assess.ts`](server/src/assess.ts)) with tests. Results are cached per token (30 min) and per wallet (2 min), so a busy swap screen costs one call per token per half hour. Every screen that shows the data carries "Powered by CoinGecko API", linked as the [attribution guide](https://brand.coingecko.com/resources/attribution-guide) asks.
 
@@ -65,15 +87,17 @@ The data drives the product: every line of the verdict comes from these fields, 
 Stealf existed before the hackathon (a self-custodial Solana wallet with a private balance, swaps, card top-ups and gift cards). Everything below is new, built from 1 December 2026:
 
 - the safety verdict engine and its rules (`assess.ts`), with liquidity, pool age and sell-pressure signals;
-- the CoinGecko onchain client, cache and the two API routes (`/api/tokens/:mint/safety`, `/api/wallet/pnl`);
-- in the Stealf app: the swap-screen notice and review-sheet row, the token-page safety card and PnL row, the balance-screen PnL card, and the attribution;
+- the CoinGecko client, cache and routes: token safety, wallet PnL, top holders, latest trades, trending tokens, weekly movers and the weekly recap;
+- in the Stealf app: the swap-screen notice and review-sheet row, the token page's Quick look with its details (safety card, live trades, top holders), the PnL row and balance-screen PnL card, the weekly recap with its Monday opening and Home card, the Popular screen, and the attribution;
 - this standalone server, CLI and web demo, so judges can run the engine without the app.
+
+Dated commit lists: [`docs/commits-app.txt`](docs/commits-app.txt) (Stealf app) and [`docs/commits-backend.txt`](docs/commits-backend.txt) (Stealf backend), all from 1 December 2026.
 
 The Stealf app and backend themselves are closed source. [`app-integration/`](app-integration/) holds the React Native code of the feature as it ships in the app, plus the exact lines that wire it into the existing screens ([`stealf-app-wiring.diff`](app-integration/stealf-app-wiring.diff)).
 
 ## Run it
 
-Requirements: Node 20 or later, a CoinGecko API key (the hackathon Analyst key; a free Demo key also works for the safety check, not for PnL).
+Requirements: Node 20 or later, a CoinGecko API key (the hackathon Analyst key; a free Demo key also works for the safety check and trending, not for PnL, holders, trades or the recap).
 
 ```bash
 cd server
@@ -97,12 +121,17 @@ API:
 ```
 GET /api/tokens/:mint/safety     → { level, flags, score, holders, top10Percent, liquidityUsd, firstPoolAt, buys24h, sells24h, …, explanation: { label, summary, details } }
 GET /api/wallets/:address/pnl    → { available, realizedUsd, unrealizedUsd, tokens: [{ mint, symbol, realizedUsd, unrealizedUsd, averageBuyUsd, … }] }
+GET /api/tokens/:mint/holders    → { available, holders: [{ rank, address, label, percentage, valueUsd }] }
+GET /api/tokens/:mint/trades     → { available, trades: [{ kind, volumeUsd, tokenAmount, priceUsd, at, txHash, trader, dex }] }
+GET /api/market/trending         → { available, tokens: [{ mint, symbol, name, priceUsd, changePercent, liquidityUsd, safety }] }
+GET /api/market/movers           → { available, top: [...5], bottom: [...5], universe }
+GET /api/wallets/:address/weekly-recap → { available, weekStart, weekEnd, valueUsd, weekChangeUsd, trades, sent, received, tokens, movers }
 ```
 
 ## Repository
 
 ```
-server/            Express + TypeScript: CoinGecko client, verdict engine, PnL, web demo, CLI, tests
+server/            Express + TypeScript: CoinGecko client, verdict engine, PnL, holders, trades, market, recap, web demo, CLI, tests
 app-integration/   The feature's React Native code as it ships in Stealf, and its wiring diff
 docs/screenshots/  Screenshots used above
 ```

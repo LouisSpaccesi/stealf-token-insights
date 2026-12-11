@@ -1,0 +1,6 @@
+045065b 2026-12-10 feat(insights): trending Solana tokens, weekly movers and the weekly wallet recap (CoinGecko)
+200103a 2026-12-09 feat(insights): top holders and latest trades per token (CoinGecko Analyst endpoints)
+a898dfe 2026-12-02 feat(pricing): charts read CoinGecko's keyed onchain API when COINGECKO_API_KEY is set
+46158ab 2026-12-01 fix(insights): pool signals still caution an unlisted token; a CoinGecko-listed issuer's freeze authority is caution, not danger
+53ee43c 2026-12-01 feat(insights): liquidity, pool age and 24 h sell pressure in the safety verdict
+07e212a 2026-12-01 feat(insights): token safety check and wallet PnL from CoinGecko data

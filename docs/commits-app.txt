@@ -1,0 +1,12 @@
+8c776de0 2026-12-11 feat(insights): the weekly recap opens once on Monday and stays on Home; preview-Monday flag for demo builds
+58003bad 2026-12-10 fix(insights): Home market cards keep their row layout (static press style)
+41497314 2026-12-10 feat(insights): weekly recap (Mondays) with top/bottom 5 movers, and popular Solana tokens today
+b9eb4e89 2026-12-09 feat(insights): Quick look, four plain answers for crypto beginners, details one tap away
+878a903c 2026-12-09 feat(insights): latest trades (live) and top holders on the token page, from CoinGecko
+d737acea 2026-12-02 fix(insights): swap verdict and CoinGecko link no longer share a touch area
+7ae267e4 2026-12-02 feat(insights): swap verdict as one quiet line that opens the token's full card
+f6b1e2ff 2026-12-02 feat(insights): compact two-line swap notice so it never overlaps the keypad
+4fb7ed2c 2026-12-02 feat(insights): one swap notice (safety + Jupiter unverified), plain-language PnL labels
+a42c24da 2026-12-02 feat(insights): wallet PnL card under the public balance chart
+1fe8dee4 2026-12-01 feat(insights): liquidity, pool age, 24 h flow and CoinGecko attribution
+cb4bb18d 2026-12-01 feat(insights): token safety check and PnL (CoinGecko), behind EXPO_PUBLIC_INSIGHTS

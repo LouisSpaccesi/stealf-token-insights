@@ -33,13 +33,13 @@ export function tokenPnlRow(
   const unrealized = t.unrealizedUsd ?? 0;
   const parts: string[] = [];
   if (t.realizedUsd !== null && Math.abs(t.realizedUsd) >= 0.005)
-    parts.push(`${signedUsd(t.realizedUsd)} realized`);
+    parts.push(`${signedUsd(t.realizedUsd)} on sales`);
   if (t.averageBuyUsd !== null)
     parts.push(`avg buy $${formatPrice(t.averageBuyUsd)}`);
   return {
     value: signedUsd(unrealized),
     tone: toneOfPnl(unrealized),
-    sub: parts.length ? parts.join(' · ') : 'unrealized',
+    sub: parts.length ? parts.join(' · ') : 'on what you hold',
   };
 }
 

@@ -1,3 +1,33 @@
+diff --git a/app/_layout.tsx b/app/_layout.tsx
+index bb6e1167..0ff2e498 100644
+--- a/app/_layout.tsx
++++ b/app/_layout.tsx
+@@ -295,6 +295,14 @@ function RootLayout() {
+                                   name="onramp"
+                                   options={{ presentation: 'pageSheet' }}
+                                 />
++                                <Stack.Screen
++                                  name="weekly-recap"
++                                  options={{ presentation: 'pageSheet' }}
++                                />
++                                <Stack.Screen
++                                  name="popular"
++                                  options={{ presentation: 'pageSheet' }}
++                                />
+                                 <Stack.Screen
+                                   name="claim-pending"
+                                   options={{ presentation: 'pageSheet' }}
+diff --git a/app/popular.tsx b/app/popular.tsx
+new file mode 100644
+index 00000000..7a1a6425
+--- /dev/null
++++ b/app/popular.tsx
+@@ -0,0 +1,5 @@
++import { PopularScreen } from '@/src/features/insights/screens/PopularScreen';
++
++export default function PopularRoute() {
++  return <PopularScreen />;
++}
 diff --git a/app/public-balance.tsx b/app/public-balance.tsx
 index eeed147c..717cf620 100644
 --- a/app/public-balance.tsx
@@ -27,8 +57,74 @@ index eeed147c..717cf620 100644
          </View>
        }
        bottomBar={<QuickActionMenu actions={ACTIONS} />}
+diff --git a/app/weekly-recap.tsx b/app/weekly-recap.tsx
+new file mode 100644
+index 00000000..edce207a
+--- /dev/null
++++ b/app/weekly-recap.tsx
+@@ -0,0 +1,5 @@
++import { WeeklyRecapScreen } from '@/src/features/insights/screens/WeeklyRecapScreen';
++
++export default function WeeklyRecapRoute() {
++  return <WeeklyRecapScreen />;
++}
+diff --git a/src/features/home/screens/BalanceChartScreen.tsx b/src/features/home/screens/BalanceChartScreen.tsx
+index 2b313a5f..264071db 100644
+--- a/src/features/home/screens/BalanceChartScreen.tsx
++++ b/src/features/home/screens/BalanceChartScreen.tsx
+@@ -5,6 +5,8 @@ import { SOL_MINT } from '@/src/constants/solana';
+ import { useAuth } from '@/src/features/onboarding/context/AuthContext';
+ import { useBalance } from '@/src/features/bank/hooks/useBalance';
+ import { PortfolioChartScreen } from '@/src/features/wallet-detail/screens/PortfolioChartScreen';
++import { WalletPnlCard } from '@/src/features/insights/components/TokenInsights';
++import { useBalanceVisibility } from '@/src/features/wallet/BalanceVisibilityContext';
+ import { useTotalHoldings } from '../hooks/useTotalHoldings';
+ import { publicHoldings } from '../lib/totalHoldings';
+ import {
+@@ -24,6 +26,7 @@ export function BalanceChartScreen({
+   const total = useTotalHoldings();
+   const publicTokens = bal.data && publicHoldings(bal.data.tokens, SOL_MINT);
+   const isTotal = scope === 'total';
++  const { hidden } = useBalanceVisibility();
+ 
+   return (
+     <PortfolioChartScreen
+@@ -35,6 +38,7 @@ export function BalanceChartScreen({
+           <BalanceScopeSwitch value={scope} onChange={setScope} />
+         </View>
+       }
++      footer={isTotal ? undefined : <WalletPnlCard hidden={hidden} />}
+     />
+   );
+ }
+diff --git a/src/features/home/screens/HomeHub.tsx b/src/features/home/screens/HomeHub.tsx
+index c4d6e040..04c3775b 100644
+--- a/src/features/home/screens/HomeHub.tsx
++++ b/src/features/home/screens/HomeHub.tsx
+@@ -43,6 +43,11 @@ import { homeFundingAction } from '@/src/features/onramp/lib/entry';
+ import { FundsOnTheWayRow } from '@/src/features/onramp/components/FundsOnTheWayRow';
+ import { IncomingPrivateRow } from '../components/IncomingPrivateRow';
+ import { HomeGiveawayCard } from '@/src/features/giveaway/components/HomeGiveawayCard';
++import {
++  HomePopularCard,
++  HomeRecapCard,
++  RecapAutoOpen,
++} from '@/src/features/insights/components/MarketCards';
+ import { GiveawayWinWatcher } from '@/src/features/giveaway/components/GiveawayWinWatcher';
+ 
+ const GUTTER = { paddingHorizontal: 20 } as const;
+@@ -230,6 +235,9 @@ export function HomeHub() {
+         <FundsOnTheWayRow style={[GUTTER, { marginTop: 16 }]} />
+ 
+         <HomeGiveawayCard style={[GUTTER, { marginTop: 16 }]} />
++        <HomeRecapCard style={[GUTTER, { marginTop: 16 }]} />
++        <RecapAutoOpen />
++        <HomePopularCard style={[GUTTER, { marginTop: 12 }]} />
+         <GiveawayWinWatcher />
+ 
+         <IncomingPrivateRow
 diff --git a/src/features/swap/screens/SwapScreen.tsx b/src/features/swap/screens/SwapScreen.tsx
-index fc2ebc44..778f57cd 100644
+index fc2ebc44..e9b6aa93 100644
 --- a/src/features/swap/screens/SwapScreen.tsx
 +++ b/src/features/swap/screens/SwapScreen.tsx
 @@ -14,6 +14,10 @@ import {
@@ -52,15 +148,35 @@ index fc2ebc44..778f57cd 100644
  
    const closePicker = () => {
      setPickerSide(null);
-@@ -565,6 +572,7 @@ export function SwapScreen({
+@@ -565,13 +572,20 @@ export function SwapScreen({
            ) : null}
          </View>
  
-+        <SwapSafetyNotice mint={riskMint} />
-         {unverified.length > 0 ? (
-           <InfoLine
-             tint={WARNING_TINT}
-@@ -650,6 +658,7 @@ export function SwapScreen({
+-        {unverified.length > 0 ? (
+-          <InfoLine
+-            tint={WARNING_TINT}
+-            text={unverifiedWarning(unverified)}
+-            style={{ marginTop: 8 }}
+-          />
+-        ) : null}
++        <SwapSafetyNotice
++          mint={riskMint}
++          unverified={unverified.some((t) => t.mint === riskMint)}
++          onOpen={() => riskMint && router.push(`/token/${riskMint}`)}
++          fallback={
++            unverified.length > 0 ? (
++              <InfoLine
++                tint={WARNING_TINT}
++                text={unverifiedWarning(unverified)}
++                style={{ marginTop: 8 }}
++              />
++            ) : null
++          }
++        />
+       </View>
+ 
+       {/* Keypad + Review */}
+@@ -650,6 +664,7 @@ export function SwapScreen({
                  },
                ]
              : []),
@@ -69,10 +185,10 @@ index fc2ebc44..778f57cd 100644
              ? [
                  {
 diff --git a/src/features/token/screens/TokenDetailScreen.tsx b/src/features/token/screens/TokenDetailScreen.tsx
-index bb4e5633..0ce28d06 100644
+index bb4e5633..63d2b027 100644
 --- a/src/features/token/screens/TokenDetailScreen.tsx
 +++ b/src/features/token/screens/TokenDetailScreen.tsx
-@@ -26,6 +26,10 @@ import {
+@@ -26,6 +26,15 @@ import {
  import { openExternal } from '@/src/lib/openExternal';
  import { knownUsdLabel } from '@/src/lib/usd';
  import { useSafeRouter } from '@/src/lib/useSafeRouter';
@@ -80,10 +196,15 @@ index bb4e5633..0ce28d06 100644
 +  TokenPnlSection,
 +  TokenSafetySection,
 +} from '@/src/features/insights/components/TokenInsights';
++import {
++  TokenHoldersSection,
++  TokenQuickLook,
++  TokenTradesSection,
++} from '@/src/features/insights/components/TokenActivity';
  import { AboutList, type AboutItem } from '../components/AboutList';
  import { BalanceRow } from '../components/BalanceRow';
  import { HolderRewardsRow } from '../components/HolderRewardsRow';
-@@ -284,6 +288,7 @@ export function TokenDetailScreen({ tokenKey }: { tokenKey: TokenKey }) {
+@@ -284,6 +293,7 @@ export function TokenDetailScreen({ tokenKey }: { tokenKey: TokenKey }) {
                  changeColor={TONE_COLOR[toneOf(holdingMove?.usd)]}
                />
              )}
@@ -91,12 +212,33 @@ index bb4e5633..0ce28d06 100644
              {tokenKey.mint === STEALF_MINT ? (
                <HolderRewardsRow
                  priceUsd={view.priceUsd}
-@@ -293,6 +298,8 @@ export function TokenDetailScreen({ tokenKey }: { tokenKey: TokenKey }) {
+@@ -293,6 +303,17 @@ export function TokenDetailScreen({ tokenKey }: { tokenKey: TokenKey }) {
              ) : null}
            </View>
  
-+          <TokenSafetySection mint={tokenKey.mint} />
++          <TokenQuickLook
++            mint={tokenKey.mint}
++            details={
++              <>
++                <TokenSafetySection mint={tokenKey.mint} />
++                <TokenTradesSection mint={tokenKey.mint} symbol={view.symbol} />
++                <TokenHoldersSection mint={tokenKey.mint} />
++              </>
++            }
++          />
 +
            <View style={{ marginTop: 16 }}>
              <AboutList items={about} />
            </View>
+diff --git a/src/lib/openExternal.ts b/src/lib/openExternal.ts
+index ce4d2a29..bd6c22b5 100644
+--- a/src/lib/openExternal.ts
++++ b/src/lib/openExternal.ts
+@@ -8,6 +8,7 @@ export const EXTERNAL_HOSTS = [
+   'moonpay.com',
+   'coinbase.com',
+   'esimsetup.apple.com',
++  'coingecko.com',
+ ] as const;
+ 
+ // Regex rather than `new URL()`: Hermes' URL shim does not implement `hostname`.

@@ -1,7 +1,7 @@
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { openExternal } from '@/src/lib/openExternal';
-import { P, PText } from '@/src/design-system/p';
-import { InfoLine } from '@/src/design-system/p/flow/InfoLine';
+import { P, PIcons, PText } from '@/src/design-system/p';
 import { INSIGHTS_ENABLED } from '../flag';
 import { useTokenSafety, useWalletPnl } from '../hooks/useInsights';
 import { tokenPnlRow, walletPnlSummary, type PnlTone } from '../lib/pnlView';
@@ -23,12 +23,12 @@ const ATTRIBUTION_URL =
   'https://www.coingecko.com/en/api/?utm_source=stealf&utm_medium=referral';
 
 /** Required by CoinGecko's attribution guide, next to the data. */
-export function CoinGeckoAttribution() {
+export function CoinGeckoAttribution({ slop = 8 }: { slop?: number }) {
   return (
     <Pressable
       onPress={() => void openExternal(ATTRIBUTION_URL)}
       accessibilityRole="link"
-      hitSlop={8}
+      hitSlop={slop}
     >
       <PText variant="caption" color="ink3">
         Powered by CoinGecko API
@@ -130,10 +130,11 @@ export function WalletPnlCard({ hidden }: { hidden: boolean }) {
         gap: 12,
       }}
     >
+      <PText variant="body">Profit and loss</PText>
       <View style={{ flexDirection: 'row' }}>
         <View style={{ flex: 1, gap: 2 }}>
           <PText variant="caption" color="ink2">
-            Unrealized P&L
+            On what you hold
           </PText>
           <PText variant="body" style={{ color: PNL_COLOR[sum.tone] }}>
             {hidden ? '••••' : sum.unrealized}
@@ -141,7 +142,7 @@ export function WalletPnlCard({ hidden }: { hidden: boolean }) {
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <PText variant="caption" color="ink2">
-            Realized P&L
+            On what you sold
           </PText>
           <PText variant="body">{hidden ? '••••' : sum.realized}</PText>
         </View>
@@ -151,21 +152,44 @@ export function WalletPnlCard({ hidden }: { hidden: boolean }) {
   );
 }
 
-/** Swap screen: one line on the riskier unlisted token of the pair. */
-export function SwapSafetyNotice({ mint }: { mint: string | null }) {
+/** Swap screen: one quiet line on the riskier unlisted token, tapping through to its full card; `fallback` shows until the verdict lands. */
+export function SwapSafetyNotice({
+  mint,
+  unverified,
+  fallback,
+  onOpen,
+}: {
+  mint: string | null;
+  unverified: boolean;
+  fallback: ReactNode;
+  onOpen: () => void;
+}) {
   const safety = useTokenSafety(INSIGHTS_ENABLED ? mint : null);
   if (!INSIGHTS_ENABLED || !safety.data || safety.data.level === 'trusted')
-    return null;
+    return <>{fallback}</>;
   const view = safetyView(safety.data);
   return (
-    <View style={{ marginTop: 8, gap: 6 }}>
-      <InfoLine
-        tint={view.tone === 'good' ? undefined : SAFETY_COLOR[view.tone]}
-        framed
-        text={`Safety check: ${view.label}. ${view.summary}`}
-      />
-      <View style={{ alignItems: 'flex-end' }}>
-        <CoinGeckoAttribution />
+    <View style={{ marginTop: 6, alignItems: 'center', gap: 10 }}>
+      <Pressable
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`Safety check: ${view.label}, ${view.headline}. Open details`}
+        hitSlop={{ top: 10, bottom: 4, left: 12, right: 12 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+      >
+        <Dot color={SAFETY_COLOR[view.tone]} />
+        <PText variant="caption" color="ink" numberOfLines={1}>
+          {`${view.label}: ${view.headline}`}
+        </PText>
+        <PIcons.chevronRight size={12} color={P.ink2} />
+      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {unverified ? (
+          <PText variant="caption" color="ink3">
+            Not verified by Jupiter ·{' '}
+          </PText>
+        ) : null}
+        <CoinGeckoAttribution slop={0} />
       </View>
     </View>
   );
