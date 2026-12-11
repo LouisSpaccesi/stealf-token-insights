@@ -52,9 +52,9 @@ In the Stealf app: swap check on a 1-day-old token, its Quick look, live trades 
 
 ![Stealf app tour](docs/screenshots/app-tour.png)
 
-| Web demo: safety check | Web demo: wallet PnL |
+| Web demo: Quick look, safety, live trades, top holders | Web demo: weekly recap, top/bottom 5, PnL |
 | --- | --- |
-| ![Low risk verdict](docs/screenshots/web-token-low-risk.png) | ![Wallet PnL](docs/screenshots/web-wallet-pnl.png) |
+| ![Token check](docs/screenshots/web-token.png) | ![Weekly recap](docs/screenshots/web-wallet.png) |
 
 ## How CoinGecko API is used
 
@@ -106,7 +106,11 @@ npm install
 npm start                   # http://localhost:8787
 ```
 
-Open http://localhost:8787, click **META** to see a low-risk verdict, paste any new pump.fun mint to see a caution, and paste a wallet address (or **Connect Phantom**) to see its PnL.
+Open http://localhost:8787. The web demo has the same three parts as the app:
+
+- **Check a token**: META loads first. Read the Quick look, then **See details** for the safety card, the live trades (refreshed every 20 s) and the top holders. Paste any new pump.fun mint to see a caution.
+- **Popular today**: tokens people trade most on Solana today, with safety badges; click one to check it.
+- **My wallet**: **Connect Phantom**, paste any address, or try Stealf's rewards wallet, to see the weekly recap (activity, each token's move, top 5 / bottom 5 of the week) and the PnL.
 
 From the terminal:
 

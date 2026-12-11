@@ -11,6 +11,7 @@ import {
   recapHeadline,
   toneOf,
   tradesLine,
+  transfersLine,
   usd,
   weekLabel,
 } from '../lib/recapView';
@@ -113,19 +114,11 @@ export function WeeklyRecapScreen() {
               ) : null}
               <Line
                 label="Sent"
-                value={
-                  r.sent.count
-                    ? `${usd(r.sent.valueUsd)} · ${r.sent.count}×`
-                    : 'Nothing sent'
-                }
+                value={transfersLine(r.sent, 'Nothing sent')}
               />
               <Line
                 label="Received"
-                value={
-                  r.received.count
-                    ? `${usd(r.received.valueUsd)} · ${r.received.count}×`
-                    : 'Nothing received'
-                }
+                value={transfersLine(r.received, 'Nothing received')}
               />
             </Section>
 

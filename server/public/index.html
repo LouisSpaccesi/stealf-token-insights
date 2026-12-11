@@ -4,135 +4,373 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stealf Token Insights</title>
+<meta name="description" content="Know what you buy, before you buy it. Plain-language token checks, live trades, top holders and a weekly wallet recap for Solana, powered by the CoinGecko API.">
 <style>
-  :root { --bg:#0B0B0A; --card:#161614; --raised:#1C1B19; --ink:#F1ECE1; --ink2:#A09C94; --ink3:#8A8780; --gain:#7EA688; --loss:#E26C55; --warn:#E0B15A; --line:rgba(241,236,225,.12); }
+  :root { --bg:#0B0B0A; --card:#161614; --raised:#1E1D1B; --ink:#F1ECE1; --ink2:#A09C94; --ink3:#7E7B74; --gain:#7EA688; --loss:#E26C55; --warn:#E0B15A; --line:rgba(241,236,225,.10); }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; }
-  main { max-width:720px; margin:0 auto; padding:40px 16px 64px; }
-  h1 { font-size:28px; margin:0 0 6px; letter-spacing:-.01em; }
-  .lead { color:var(--ink2); margin:0 0 28px; }
-  section { background:var(--card); border-radius:20px; padding:20px; margin-bottom:16px; }
-  h2 { font-size:18px; margin:0 0 4px; }
-  .hint { color:var(--ink2); font-size:14px; margin:0 0 14px; }
-  form { display:flex; gap:8px; flex-wrap:wrap; }
-  input { flex:1 1 280px; min-width:0; background:var(--raised); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font:14px ui-monospace,Menlo,monospace; }
-  button { background:#C9C9CC; color:#0B0B0A; border:0; border-radius:12px; padding:12px 16px; font-weight:600; cursor:pointer; }
-  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
-  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
-  .chip { font-size:13px; color:var(--ink2); border:1px solid var(--line); border-radius:999px; padding:4px 10px; cursor:pointer; background:none; font-weight:400; }
-  .result { margin-top:16px; }
-  .verdict { display:flex; align-items:center; gap:10px; font-weight:600; font-size:18px; }
-  .dot { width:10px; height:10px; border-radius:50%; }
-  .summary { margin:6px 0 10px; }
-  ul { margin:0; padding-left:18px; color:var(--ink2); font-size:14px; }
-  .attr { display:inline-block; margin-top:12px; font-size:13px; color:var(--ink3); }
-  .totals { display:flex; gap:24px; flex-wrap:wrap; margin-bottom:12px; }
-  .totals div span { display:block; color:var(--ink2); font-size:13px; }
-  .totals div b { font-size:22px; }
-  table { width:100%; border-collapse:collapse; font-size:14px; }
-  td, th { padding:8px 4px; border-top:1px solid var(--line); text-align:right; }
-  td:first-child, th:first-child { text-align:left; }
-  th { color:var(--ink2); font-weight:400; }
-  .gain { color:var(--gain); } .loss { color:var(--loss); }
-  .err { color:var(--loss); font-size:14px; }
-  footer { color:var(--ink3); font-size:13px; text-align:center; margin-top:24px; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; }
   a { color:inherit; }
+  main { max-width:760px; margin:0 auto; padding:36px 16px 64px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:28px; flex-wrap:wrap; }
+  .brand { font-weight:700; letter-spacing:.02em; }
+  .brand span { color:var(--ink3); font-weight:400; }
+  .links { display:flex; gap:14px; font-size:13px; color:var(--ink2); }
+  .links a { text-decoration:none; } .links a:hover { color:var(--ink); }
+  h1 { font-size:34px; line-height:1.15; margin:0 0 10px; letter-spacing:-.02em; }
+  .lead { color:var(--ink2); margin:0 0 26px; max-width:560px; }
+  nav.tabs { display:flex; gap:6px; background:var(--card); padding:5px; border-radius:14px; margin-bottom:16px; }
+  nav.tabs button { flex:1; background:none; color:var(--ink2); border:0; border-radius:10px; padding:10px 8px; font:600 14px inherit; cursor:pointer; }
+  nav.tabs button.on { background:var(--raised); color:var(--ink); }
+  .panel { display:none; } .panel.on { display:block; }
+  .card { background:var(--card); border-radius:20px; padding:18px; margin-bottom:12px; }
+  .card h2 { font-size:16px; margin:0 0 4px; }
+  .hint { color:var(--ink2); font-size:14px; margin:0 0 12px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  input { flex:1 1 260px; min-width:0; background:var(--raised); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font:13px ui-monospace,Menlo,monospace; }
+  input:focus { outline:none; border-color:rgba(241,236,225,.3); }
+  button.primary { background:#D7D5CF; color:#0B0B0A; border:0; border-radius:12px; padding:12px 18px; font-weight:700; cursor:pointer; }
+  button.ghost { background:none; color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:12px 16px; font-weight:600; cursor:pointer; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--ink2); border:1px solid var(--line); border-radius:999px; padding:4px 10px 4px 5px; cursor:pointer; background:none; }
+  .chip img { width:18px; height:18px; border-radius:50%; }
+  .chip:hover { color:var(--ink); }
+  .tok { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .tok img, .av { width:44px; height:44px; border-radius:50%; background:var(--raised); flex:none; object-fit:cover; }
+  .av { display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--ink2); }
+  .tok b { font-size:18px; } .tok small { display:block; color:var(--ink2); }
+  .tok .price { margin-left:auto; text-align:right; }
+  .ql { display:flex; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+  .ql:first-of-type { border-top:0; }
+  .dot { width:9px; height:9px; border-radius:50%; margin-top:7px; flex:none; }
+  .ql .q { color:var(--ink3); font-size:13px; } .ql .a { font-size:15px; }
+  .foot { display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:10px; flex-wrap:wrap; }
+  .attr { font-size:12px; color:var(--ink3); text-decoration:none; } .attr:hover { color:var(--ink2); }
+  .link { background:none; border:0; color:var(--ink2); font:600 13px inherit; cursor:pointer; padding:0; }
+  .link:hover { color:var(--ink); }
+  .badge { font-size:12px; font-weight:600; }
+  ul.facts { margin:6px 0 0; padding-left:18px; color:var(--ink2); font-size:14px; }
+  .list .item { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:14px; }
+  .list .item:first-child { border-top:0; }
+  .pill { width:44px; text-align:center; border-radius:8px; font-size:12px; font-weight:700; padding:2px 0; flex:none; }
+  .buy { color:var(--gain); background:rgba(126,166,136,.14); } .sell { color:var(--loss); background:rgba(226,108,85,.14); }
+  .grow { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .muted { color:var(--ink3); } .r { text-align:right; }
+  .bar { height:3px; border-radius:2px; background:var(--raised); margin:4px 0 0 30px; }
+  .bar i { display:block; height:3px; border-radius:2px; background:var(--ink2); }
+  .gain { color:var(--gain); } .loss { color:var(--loss); }
+  .live { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink2); }
+  .live:before { content:""; width:6px; height:6px; border-radius:50%; background:var(--gain); animation:pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity:.3; } }
+  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .mv { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); cursor:pointer; }
+  .mv:first-child { border-top:0; }
+  .mv img, .mv .av { width:32px; height:32px; font-size:12px; }
+  .mv b { display:block; } .mv small { color:var(--ink2); }
+  .big { font-size:24px; font-weight:700; line-height:1.25; margin:0 0 4px; }
+  .kv { display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid var(--line); font-size:14px; }
+  .kv:first-of-type { border-top:0; } .kv span:first-child { color:var(--ink2); }
+  .err { color:var(--loss); font-size:14px; }
+  .skeleton { color:var(--ink3); font-size:14px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:640px) { .two { grid-template-columns:1fr; } h1 { font-size:28px; } }
+  footer { color:var(--ink3); font-size:13px; text-align:center; margin-top:28px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Know what you're buying</h1>
-  <p class="lead">The token safety check and PnL built into the Stealf wallet, as a standalone demo.</p>
-
-  <section>
-    <h2>Check a token before you swap</h2>
-    <p class="hint">Paste a Solana token address. You get a plain-English verdict: can the issuer freeze or mint, is it a honeypot, how deep is the liquidity, who holds it, is everyone selling.</p>
-    <form id="tokenForm">
-      <input id="mint" placeholder="Token mint address" autocomplete="off" spellcheck="false">
-      <button type="submit">Check</button>
-    </form>
-    <div class="chips">
-      <button class="chip" data-mint="METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta">META</button>
-      <button class="chip" data-mint="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button>
-      <button class="chip" data-mint="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v">USDC</button>
+  <header>
+    <div class="brand">Stealf <span>Token Insights</span></div>
+    <div class="links">
+      <a href="https://youtu.be/EsZK8y5nLkU" target="_blank" rel="noopener">Demo video</a>
+      <a href="https://github.com/LouisSpaccesi/stealf-token-insights" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://stealf.xyz" target="_blank" rel="noopener">stealf.xyz</a>
     </div>
-    <div id="tokenResult" class="result"></div>
+  </header>
+
+  <h1>Know what you buy,<br>before you buy it.</h1>
+  <p class="lead">The token checks and weekly recap built into the Stealf wallet, as a web demo. Every answer is written for people new to crypto, and every number comes from the CoinGecko API.</p>
+
+  <nav class="tabs">
+    <button data-tab="token" class="on">Check a token</button>
+    <button data-tab="popular">Popular today</button>
+    <button data-tab="wallet">My wallet</button>
+  </nav>
+
+  <!-- Check a token -->
+  <section class="panel on" id="tab-token">
+    <div class="card">
+      <h2>Check a token before you swap</h2>
+      <p class="hint">Paste a Solana token address, or pick one below.</p>
+      <form class="row" id="tokenForm">
+        <input id="mint" placeholder="Token address" autocomplete="off" spellcheck="false">
+        <button class="primary" type="submit">Check</button>
+      </form>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div id="tokenOut"></div>
   </section>
 
-  <section>
-    <h2>Your profit and loss</h2>
-    <p class="hint">Connect a Solana wallet or paste any address to see realized and unrealized PnL per token.</p>
-    <form id="pnlForm">
-      <input id="wallet" placeholder="Wallet address" autocomplete="off" spellcheck="false">
-      <button type="button" class="ghost" id="connect">Connect Phantom</button>
-      <button type="submit">Show PnL</button>
-    </form>
-    <div id="pnlResult" class="result"></div>
+  <!-- Popular today -->
+  <section class="panel" id="tab-popular">
+    <div class="card">
+      <div class="head"><h2>Popular on Solana today</h2></div>
+      <p class="hint">The tokens people trade the most today. Only tokens listed on CoinGecko with real liquidity, each with a safety badge. Popular does not mean safe to buy: tap one to check it.</p>
+      <div id="popularOut" class="skeleton">Loading…</div>
+      <div class="foot"><a class="attr" target="_blank" rel="noopener" href="https://www.coingecko.com/en/api/?utm_source=stealf&utm_medium=referral">Powered by CoinGecko API</a></div>
+    </div>
   </section>
 
-  <footer>Stealf, a privacy-first wallet on Solana · <a href="https://stealf.xyz">stealf.xyz</a></footer>
+  <!-- My wallet -->
+  <section class="panel" id="tab-wallet">
+    <div class="card">
+      <h2>Your week and your profit</h2>
+      <p class="hint">Connect a Solana wallet or paste any address. Stealf users get this recap every Monday.</p>
+      <form class="row" id="walletForm">
+        <input id="wallet" placeholder="Wallet address" autocomplete="off" spellcheck="false">
+        <button class="ghost" type="button" id="connect">Connect Phantom</button>
+        <button class="primary" type="submit">Show</button>
+      </form>
+      <div class="chips"><button class="chip" type="button" id="sampleWallet">Try Stealf's rewards wallet</button></div>
+    </div>
+    <div id="walletOut"></div>
+  </section>
+
+  <footer>Stealf, a privacy-first wallet on Solana · Market data <a href="https://www.coingecko.com/en/api/?utm_source=stealf&utm_medium=referral" target="_blank" rel="noopener">powered by CoinGecko API</a></footer>
 </main>
 <script>
-  const COLORS = { good: 'var(--gain)', neutral: 'var(--ink2)', warn: 'var(--warn)', bad: 'var(--loss)' };
-  const ATTR = '<a class="attr" href="https://www.coingecko.com/en/api/?utm_source=stealf&utm_medium=referral" target="_blank" rel="noopener">Powered by CoinGecko API</a>';
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-  const usd = (v) => (v < 0 ? '−' : '+') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const tone = (v) => (v > 0.004 ? 'gain' : v < -0.004 ? 'loss' : '');
+const ATTR = '<a class="attr" target="_blank" rel="noopener" href="https://www.coingecko.com/en/api/?utm_source=stealf&utm_medium=referral">Powered by CoinGecko API</a>';
+const TONE = { good: 'var(--gain)', neutral: 'var(--ink2)', warn: 'var(--warn)', bad: 'var(--loss)' };
+const SAMPLE_WALLET = '6xCYumVooZWBNRVMwhK8YboiTYQbQ9HWkBQXPydTvXw8';
+const CHIPS = [
+  ['META', 'METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta'],
+  ['BONK', 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'],
+  ['JUP', 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'],
+];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const short = (a) => (a.length > 10 ? a.slice(0, 4) + '…' + a.slice(-4) : a);
+const money = (v) => '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const signed = (v) => (Math.abs(v) < 0.005 ? '$0.00' : (v < 0 ? '−' : '+') + money(v));
+const pct = (v) => (v == null ? '' : (v >= 0 ? '+' : '') + v.toFixed(1) + '%');
+const tone = (v) => (v == null || Math.abs(v) < 0.005 ? '' : v > 0 ? 'gain' : 'loss');
+const compact = (v) => { const a = Math.abs(v); return a >= 1e9 ? (a/1e9).toFixed(1)+'B' : a >= 1e6 ? (a/1e6).toFixed(1)+'M' : a >= 1e4 ? (a/1e3).toFixed(1)+'K' : a >= 1 ? a.toLocaleString('en-US',{maximumFractionDigits:2}) : a.toPrecision(3); };
+const cusd = (v) => (v < 1 ? '<$1' : v >= 1e6 ? '$' + (v/1e6).toFixed(1) + 'M' : v >= 1e4 ? '$' + (v/1e3).toFixed(1) + 'K' : '$' + Math.round(v).toLocaleString('en-US'));
+const price = (v) => (v == null ? '' : v >= 1 ? '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '$' + Number(v.toPrecision(3)));
+const ago = (iso) => { const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return s < 10 ? 'now' : s < 60 ? Math.floor(s) + 's' : s < 3600 ? Math.floor(s/60) + 'm' : s < 86400 ? Math.floor(s/3600) + 'h' : Math.floor(s/86400) + 'd'; };
+const avatar = (img, sym, cls = '') => img ? '<img class="' + cls + '" src="' + esc(img) + '" alt="">' : '<span class="av ' + cls + '">' + esc((sym || '?')[0]) + '</span>';
+const BADGE = { trusted: ['Looks safe', 'var(--gain)'], ok: ['Looks safe', 'var(--gain)'], caution: ['Be careful', 'var(--warn)'], danger: ['Risky', 'var(--loss)'] };
 
-  async function get(url) {
-    const res = await fetch(url);
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error || 'Something went wrong');
-    return body;
+async function get(url) {
+  const res = await fetch(url);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || 'Something went wrong, try again');
+  return body;
+}
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === 'tab-' + name));
+  if (name === 'popular') loadPopular();
+}
+document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+/* ---------- quick look: four plain answers ---------- */
+function quickLook(safety, trades, holders, pnl, mint) {
+  const lines = [];
+  const e = safety.explanation;
+  const reason = e.headline.charAt(0).toUpperCase() + e.headline.slice(1);
+  lines.push(['Is it safe?',
+    safety.level === 'trusted' || safety.level === 'ok' ? 'Looks safe. No red flags found.'
+    : safety.level === 'caution' ? 'Be careful. ' + reason + '.'
+    : safety.level === 'danger' ? 'Risky. ' + reason + '.'
+    : 'Not enough data yet. Double-check before you buy.', e.tone]);
+  if (trades && trades.available && trades.trades.length >= 5) {
+    const total = trades.trades.reduce((a, t) => a + t.volumeUsd, 0);
+    const buy = trades.trades.filter((t) => t.kind === 'buy').reduce((a, t) => a + t.volumeUsd, 0) / (total || 1);
+    lines.push(['What are people doing?', buy >= 0.6 ? 'More people are buying than selling right now.' : buy <= 0.4 ? 'More people are selling than buying right now.' : 'Buying and selling are balanced right now.', buy >= 0.6 ? 'good' : buy <= 0.4 ? 'warn' : 'neutral']);
   }
-
-  async function checkToken(mint) {
-    const out = document.getElementById('tokenResult');
-    out.innerHTML = '<p class="hint">Checking…</p>';
-    try {
-      const s = await get('/api/tokens/' + encodeURIComponent(mint.trim()) + '/safety');
-      const e = s.explanation;
-      out.innerHTML =
-        '<div class="verdict"><span class="dot" style="background:' + COLORS[e.tone] + '"></span>' + esc(e.label) + '</div>' +
-        '<p class="summary">' + esc(e.summary) + '</p>' +
-        (e.details.length ? '<ul>' + e.details.map((d) => '<li>' + esc(d) + '</li>').join('') + '</ul>' : '') + ATTR;
-    } catch (err) {
-      out.innerHTML = '<p class="err">' + esc(err.message) + '</p>';
-    }
+  if (holders && holders.available && holders.holders.length) {
+    const top = holders.holders.reduce((a, h) => a + h.percentage, 0);
+    lines.push(['Who owns it?', top >= 50 ? 'A few wallets own most of it, so the price can swing a lot.' : top >= 25 ? 'A handful of big wallets own a large part of it.' : 'Ownership is well spread out.', top >= 50 ? 'warn' : top >= 25 ? 'neutral' : 'good']);
   }
-
-  async function showPnl(address) {
-    const out = document.getElementById('pnlResult');
-    out.innerHTML = '<p class="hint">Loading…</p>';
-    try {
-      const p = await get('/api/wallets/' + encodeURIComponent(address.trim()) + '/pnl');
-      if (!p.available) { out.innerHTML = '<p class="hint">PnL needs a CoinGecko Analyst key.</p>'; return; }
-      const rows = p.tokens.map((t) =>
-        '<tr><td>' + esc(t.symbol || t.mint.slice(0, 6)) + '</td>' +
-        '<td class="' + tone(t.unrealizedUsd || 0) + '">' + (t.unrealizedUsd == null ? '—' : usd(t.unrealizedUsd)) + '</td>' +
-        '<td class="' + tone(t.realizedUsd || 0) + '">' + (t.realizedUsd == null ? '—' : usd(t.realizedUsd)) + '</td>' +
-        '<td>' + (t.averageBuyUsd == null ? '—' : '$' + Number(t.averageBuyUsd.toPrecision(4))) + '</td></tr>').join('');
-      out.innerHTML =
-        '<div class="totals"><div><span>Unrealized</span><b class="' + tone(p.unrealizedUsd) + '">' + usd(p.unrealizedUsd) + '</b></div>' +
-        '<div><span>Realized</span><b class="' + tone(p.realizedUsd) + '">' + usd(p.realizedUsd) + '</b></div></div>' +
-        (rows ? '<table><tr><th>Token</th><th>Unrealized</th><th>Realized</th><th>Avg buy</th></tr>' + rows + '</table>' : '<p class="hint">No trades found for this wallet.</p>') + ATTR;
-    } catch (err) {
-      out.innerHTML = '<p class="err">' + esc(err.message) + '</p>';
-    }
+  const row = pnl && pnl.available ? pnl.tokens.find((t) => t.mint === mint) : null;
+  if (row && row.unrealizedUsd != null && Math.abs(row.unrealizedUsd) >= 0.01) {
+    lines.push(['How am I doing?', (row.unrealizedUsd > 0 ? "You're up " : "You're down ") + money(row.unrealizedUsd) + ' on what you hold.', row.unrealizedUsd > 0 ? 'good' : 'bad']);
   }
+  return lines;
+}
 
-  document.getElementById('tokenForm').addEventListener('submit', (e) => { e.preventDefault(); checkToken(document.getElementById('mint').value); });
-  document.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => { document.getElementById('mint').value = b.dataset.mint; checkToken(b.dataset.mint); }));
-  document.getElementById('pnlForm').addEventListener('submit', (e) => { e.preventDefault(); showPnl(document.getElementById('wallet').value); });
-  document.getElementById('connect').addEventListener('click', async () => {
-    const provider = window.phantom?.solana ?? window.solana;
-    if (!provider?.isPhantom) { window.open('https://phantom.app/', '_blank'); return; }
-    try {
-      const { publicKey } = await provider.connect();
-      document.getElementById('wallet').value = publicKey.toString();
-      showPnl(publicKey.toString());
-    } catch { /* the user closed the prompt */ }
-  });
+/* ---------- check a token ---------- */
+let tradesTimer = null;
+let connectedPnl = null;
+
+function tradesHtml(t, symbol) {
+  if (!t || !t.available || !t.trades.length) return '<p class="hint">No recent trades.</p>';
+  const total = t.trades.reduce((a, x) => a + x.volumeUsd, 0);
+  const buy = Math.round((t.trades.filter((x) => x.kind === 'buy').reduce((a, x) => a + x.volumeUsd, 0) / (total || 1)) * 100);
+  return '<p class="hint">' + buy + '% of the recent volume is buying.</p><div class="list">' +
+    t.trades.slice(0, 12).map((x) => '<a class="item" style="text-decoration:none" target="_blank" rel="noopener" href="https://solscan.io/tx/' + esc(x.txHash) + '">' +
+      '<span class="pill ' + x.kind + '">' + (x.kind === 'buy' ? 'Buy' : 'Sell') + '</span>' +
+      '<span class="grow">' + compact(x.tokenAmount) + ' ' + esc(symbol) + '</span>' +
+      '<span>' + cusd(x.volumeUsd) + '</span><span class="muted r" style="width:34px">' + ago(x.at) + '</span></a>').join('') + '</div>';
+}
+
+async function checkToken(mint) {
+  mint = mint.trim();
+  const out = document.getElementById('tokenOut');
+  clearInterval(tradesTimer);
+  out.innerHTML = '<div class="card skeleton">Checking with CoinGecko…</div>';
+  try {
+    const enc = encodeURIComponent(mint);
+    const [overview, safety, trades, holders] = await Promise.all([
+      get('/api/tokens/' + enc + '/overview').catch(() => ({ available: false })),
+      get('/api/tokens/' + enc + '/safety'),
+      get('/api/tokens/' + enc + '/trades').catch(() => ({ available: false })),
+      get('/api/tokens/' + enc + '/holders').catch(() => ({ available: false })),
+    ]);
+    const symbol = overview.available ? overview.symbol : short(mint);
+    const lines = quickLook(safety, trades, holders, connectedPnl, mint);
+    const e = safety.explanation;
+    const top = holders.available ? Math.max(1, ...holders.holders.map((h) => h.percentage)) : 1;
+    const ownSum = holders.available ? holders.holders.reduce((a, h) => a + h.percentage, 0) : 0;
+    out.innerHTML =
+      '<div class="card">' +
+        '<div class="tok">' + avatar(overview.available && overview.imageUrl, symbol) +
+          '<div><b>' + esc(symbol) + '</b><small>' + esc(overview.available ? overview.name : 'Solana token') + '</small></div>' +
+          '<div class="price"><b>' + (overview.available ? price(overview.priceUsd) : '') + '</b>' + (overview.available && overview.marketCapUsd ? '<small>' + cusd(overview.marketCapUsd) + ' market cap</small>' : '') + '</div></div>' +
+        '<h2 style="margin-bottom:6px">Quick look</h2>' +
+        lines.map(([q, a, t]) => '<div class="ql"><span class="dot" style="background:' + TONE[t] + '"></span><div><div class="q">' + esc(q) + '</div><div class="a">' + esc(a) + '</div></div></div>').join('') +
+        '<div class="foot">' + ATTR + '<button class="link" id="toggleDetails">See details</button></div>' +
+      '</div>' +
+      '<div id="details" style="display:none">' +
+        '<div class="card"><div class="head"><h2>Safety check</h2><span class="badge" style="color:' + TONE[e.tone] + '">' + esc(e.label) + '</span></div>' +
+          '<p class="hint" style="margin:0">' + esc(e.summary) + '</p>' + (e.details.length ? '<ul class="facts">' + e.details.map((d) => '<li>' + esc(d) + '</li>').join('') + '</ul>' : '') +
+          '<div class="foot">' + ATTR + '</div></div>' +
+        '<div class="two">' +
+          '<div class="card"><div class="head"><h2>Latest trades</h2><span class="live">Live</span></div><div id="tradesBox">' + tradesHtml(trades, symbol) + '</div><div class="foot">' + ATTR + '</div></div>' +
+          '<div class="card"><div class="head"><h2>Top holders</h2></div>' +
+            (holders.available && holders.holders.length
+              ? '<p class="hint">The top ' + holders.holders.length + ' wallets hold ' + (ownSum >= 10 ? Math.round(ownSum) : ownSum.toFixed(1)) + '% of the supply.</p><div class="list">' +
+                holders.holders.map((h) => '<a style="display:block;text-decoration:none;padding:6px 0" target="_blank" rel="noopener" href="https://solscan.io/account/' + esc(h.address) + '"><div style="display:flex;gap:10px;font-size:14px"><span class="muted" style="width:20px">' + h.rank + '</span><span class="grow">' + esc(h.label || short(h.address)) + '</span><span>' + (h.percentage >= 10 ? Math.round(h.percentage) : h.percentage.toFixed(1)) + '%</span></div><div class="bar"><i style="width:' + (h.percentage / top * 100) + '%"></i></div></a>').join('') + '</div>'
+              : '<p class="hint">No holder data for this token.</p>') +
+            '<div class="foot">' + ATTR + '</div></div>' +
+        '</div>' +
+      '</div>';
+    document.getElementById('toggleDetails').addEventListener('click', (ev) => {
+      const d = document.getElementById('details');
+      const open = d.style.display === 'none';
+      d.style.display = open ? 'block' : 'none';
+      ev.target.textContent = open ? 'Hide details' : 'See details';
+    });
+    tradesTimer = setInterval(async () => {
+      const box = document.getElementById('tradesBox');
+      if (!box) return clearInterval(tradesTimer);
+      try { box.innerHTML = tradesHtml(await get('/api/tokens/' + enc + '/trades'), symbol); } catch {}
+    }, 20000);
+  } catch (err) {
+    out.innerHTML = '<div class="card err">' + esc(err.message) + '</div>';
+  }
+}
+
+document.getElementById('tokenForm').addEventListener('submit', (e) => { e.preventDefault(); checkToken(document.getElementById('mint').value); });
+document.getElementById('chips').innerHTML = CHIPS.map(([s, m]) => '<button class="chip" type="button" data-mint="' + m + '" style="padding-left:10px">' + s + '</button>').join('');
+document.querySelectorAll('#chips .chip').forEach((b) => b.addEventListener('click', () => { document.getElementById('mint').value = b.dataset.mint; checkToken(b.dataset.mint); }));
+
+/* ---------- popular today ---------- */
+let popularLoaded = false;
+async function loadPopular() {
+  if (popularLoaded) return;
+  const out = document.getElementById('popularOut');
+  try {
+    const t = await get('/api/market/trending');
+    if (!t.available || !t.tokens.length) { out.textContent = 'Nothing to show right now.'; return; }
+    popularLoaded = true;
+    out.className = '';
+    out.innerHTML = t.tokens.map((x) => {
+      const b = BADGE[x.safety] || ['Not checked', 'var(--ink3)'];
+      return '<div class="mv" data-mint="' + esc(x.mint) + '">' + avatar(x.imageUrl, x.symbol) +
+        '<div class="grow"><b>' + esc(x.symbol) + '</b><small style="color:' + b[1] + '">' + b[0] + '</small></div>' +
+        '<b class="' + tone(x.changePercent) + '">' + pct(x.changePercent) + '</b></div>';
+    }).join('');
+    out.querySelectorAll('.mv').forEach((el) => el.addEventListener('click', () => {
+      document.getElementById('mint').value = el.dataset.mint;
+      showTab('token');
+      checkToken(el.dataset.mint);
+    }));
+  } catch (err) {
+    out.innerHTML = '<span class="err">' + esc(err.message) + '</span>';
+  }
+}
+
+/* ---------- my wallet: weekly recap + PnL ---------- */
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const day = (d) => MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate();
+
+function moversHtml(list) {
+  return list.map((x) => '<div class="mv" data-mint="' + esc(x.mint) + '">' + avatar(x.imageUrl, x.symbol) +
+    '<div class="grow"><b>' + esc(x.symbol) + '</b><small>' + esc(x.name) + '</small></div><b class="' + tone(x.changePercent) + '">' + pct(x.changePercent) + '</b></div>').join('');
+}
+
+async function showWallet(address) {
+  address = address.trim();
+  const out = document.getElementById('walletOut');
+  out.innerHTML = '<div class="card skeleton">Preparing your recap…</div>';
+  try {
+    const enc = encodeURIComponent(address);
+    const [r, p] = await Promise.all([get('/api/wallets/' + enc + '/weekly-recap'), get('/api/wallets/' + enc + '/pnl').catch(() => ({ available: false }))]);
+    connectedPnl = p;
+    if (!r.available) { out.innerHTML = '<div class="card hint">The weekly recap needs a CoinGecko Analyst key.</div>'; return; }
+    const end = new Date(Date.parse(r.weekEnd) - 86400000);
+    const head = r.weekChangeUsd == null ? 'Here is what happened in your wallet last week.'
+      : Math.abs(r.weekChangeUsd) < 0.01 ? 'Your wallet held steady last week.'
+      : r.weekChangeUsd > 0 ? 'Your wallet grew by ' + money(r.weekChangeUsd) + ' last week.' : 'Your wallet dropped by ' + money(r.weekChangeUsd) + ' last week.';
+    const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+    const moved = (m, none) => (!m.count ? none : m.valueUsd >= 0.01 ? money(m.valueUsd) + ' · ' + plural(m.count, 'transfer') : plural(m.count, 'transfer'));
+    const trades = r.trades.buys + r.trades.sells === 0 ? 'No trades' : [r.trades.buys ? plural(r.trades.buys, 'buy') : '', r.trades.sells ? plural(r.trades.sells, 'sell') : ''].filter(Boolean).join(' and ');
+    out.innerHTML =
+      '<div class="card"><div class="muted" style="font-size:13px">Weekly recap · ' + day(new Date(r.weekStart)) + ' – ' + day(end) + '</div>' +
+        '<p class="big">' + esc(head) + '</p><p class="hint" style="margin:0">The wallet is worth ' + money(r.valueUsd) + ' today.</p></div>' +
+      '<div class="two">' +
+        '<div class="card"><h2>Activity</h2>' +
+          '<div class="kv"><span>Trades</span><span>' + trades + '</span></div>' +
+          (r.trades.buys ? '<div class="kv"><span>Bought</span><span>' + money(r.trades.boughtUsd) + '</span></div>' : '') +
+          (r.trades.sells ? '<div class="kv"><span>Sold</span><span>' + money(r.trades.soldUsd) + '</span></div>' : '') +
+          '<div class="kv"><span>Sent</span><span>' + moved(r.sent, 'Nothing sent') + '</span></div>' +
+          '<div class="kv"><span>Received</span><span>' + moved(r.received, 'Nothing received') + '</span></div></div>' +
+        '<div class="card"><h2>Tokens last week</h2>' + (r.tokens.length ? r.tokens.map((t) =>
+          '<div class="kv"><span>' + esc(t.symbol) + ' <span class="muted">' + money(t.valueUsd) + '</span></span><span class="' + tone(t.weekChangeUsd) + '">' + (t.weekChangeUsd == null ? '—' : signed(t.weekChangeUsd) + ' <span class="muted">' + pct(t.weekChangePercent) + '</span>') + '</span></div>').join('') : '<p class="hint">No tokens.</p>') + '</div>' +
+      '</div>' +
+      (r.movers.available ? '<div class="two">' +
+        '<div class="card"><h2>Top 5 of the week</h2><p class="hint">Biggest gains among the ' + r.movers.universe + ' largest Solana tokens.</p><div class="movers">' + moversHtml(r.movers.top) + '</div></div>' +
+        '<div class="card"><h2>Bottom 5 of the week</h2><p class="hint">Biggest drops among the same tokens.</p><div class="movers">' + moversHtml(r.movers.bottom) + '</div></div></div>' : '') +
+      (p.available ? '<div class="card"><h2>Profit and loss</h2><div class="kv"><span>On what you hold</span><b class="' + tone(p.unrealizedUsd) + '">' + signed(p.unrealizedUsd) + '</b></div><div class="kv"><span>On what you sold</span><b class="' + tone(p.realizedUsd) + '">' + signed(p.realizedUsd) + '</b></div>' +
+        p.tokens.slice(0, 8).map((t) => '<div class="kv"><span>' + esc(t.symbol || short(t.mint)) + '</span><span class="' + tone(t.unrealizedUsd) + '">' + (t.unrealizedUsd == null ? '—' : signed(t.unrealizedUsd)) + '</span></div>').join('') + '</div>' : '') +
+      '<div style="text-align:center">' + ATTR + '</div>';
+    out.querySelectorAll('.mv').forEach((el) => el.addEventListener('click', () => {
+      document.getElementById('mint').value = el.dataset.mint;
+      showTab('token');
+      checkToken(el.dataset.mint);
+    }));
+  } catch (err) {
+    out.innerHTML = '<div class="card err">' + esc(err.message) + '</div>';
+  }
+}
+
+document.getElementById('walletForm').addEventListener('submit', (e) => { e.preventDefault(); showWallet(document.getElementById('wallet').value); });
+document.getElementById('sampleWallet').addEventListener('click', () => { document.getElementById('wallet').value = SAMPLE_WALLET; showWallet(SAMPLE_WALLET); });
+document.getElementById('connect').addEventListener('click', async () => {
+  const provider = window.phantom?.solana ?? window.solana;
+  if (!provider?.isPhantom) { window.open('https://phantom.app/', '_blank'); return; }
+  try {
+    const { publicKey } = await provider.connect();
+    document.getElementById('wallet').value = publicKey.toString();
+    showWallet(publicKey.toString());
+  } catch { /* the user closed the prompt */ }
+});
+
+checkToken(CHIPS[0][1]);
+document.getElementById('mint').value = CHIPS[0][1];
 </script>
 </body>
 </html>

@@ -109,3 +109,27 @@ export function getTokenHolders(mint: string, cfg: CoinGeckoConfig) {
 export function getTokenTrades(mint: string, cfg: CoinGeckoConfig) {
   return read(`/networks/solana/tokens/${mint}/trades?per_page=50`, cfg, (b) => parseTrades(b, mint));
 }
+
+export type TokenOverview =
+  | { available: false }
+  | { available: true; symbol: string; name: string; imageUrl: string | null; priceUsd: number | null; marketCapUsd: number | null };
+
+/** Name, logo, price and market cap for the token header (CoinGecko onchain token data). */
+export async function getTokenOverview(mint: string, cfg: CoinGeckoConfig): Promise<TokenOverview> {
+  const res = await onchainGet(`/networks/solana/tokens/${mint}`, cfg);
+  if (!res.ok) {
+    if (res.reason === "not_found" || res.reason === "plan") return { available: false };
+    throw new UpstreamUnavailable();
+  }
+  const a = (res.body as { data?: { attributes?: Record<string, unknown> } }).data?.attributes;
+  if (!a) return { available: false };
+  const image = typeof a.image_url === "string" && a.image_url !== "missing.png" ? a.image_url : null;
+  return {
+    available: true,
+    symbol: String(a.symbol ?? ""),
+    name: String(a.name ?? ""),
+    imageUrl: image,
+    priceUsd: num(a.price_usd),
+    marketCapUsd: num(a.market_cap_usd) ?? num(a.fdv_usd),
+  };
+}

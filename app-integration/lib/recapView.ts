@@ -91,3 +91,13 @@ export function safetyBadge(level: string): {
   if (level === 'caution') return { label: 'Be careful', tone: 'warn' };
   return { label: 'Not checked', tone: 'neutral' };
 }
+
+/** "$66.70 · 77 transfers", or just "12 transfers" when the tokens have no known price. */
+export function transfersLine(
+  m: { count: number; valueUsd: number },
+  none: string,
+): string {
+  if (!m.count) return none;
+  const n = `${m.count} transfer${m.count === 1 ? '' : 's'}`;
+  return m.valueUsd >= 0.01 ? `${usd(m.valueUsd)} · ${n}` : n;
+}

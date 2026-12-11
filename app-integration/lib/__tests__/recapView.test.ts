@@ -7,6 +7,7 @@ import {
   safetyBadge,
   toneOf,
   tradesLine,
+  transfersLine,
   usd,
   weekLabel,
 } from '../recapView';
@@ -49,5 +50,17 @@ describe('recap view', () => {
     expect(shouldAutoOpenRecap('W1', null, thu)).toBe(false);
     expect(shouldAutoOpenRecap('W1', null, thu, true)).toBe(true);
     expect(isRecapDay(thu, true)).toBe(true);
+  });
+});
+
+describe('transfers line', () => {
+  it('names the count when the value is unknown', () => {
+    expect(transfersLine({ count: 77, valueUsd: 66.7 }, 'Nothing sent')).toBe(
+      '$66.70 · 77 transfers',
+    );
+    expect(transfersLine({ count: 12, valueUsd: 0 }, 'x')).toBe('12 transfers');
+    expect(transfersLine({ count: 0, valueUsd: 0 }, 'Nothing received')).toBe(
+      'Nothing received',
+    );
   });
 });
