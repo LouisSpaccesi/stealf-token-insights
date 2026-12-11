@@ -231,6 +231,7 @@ export type WeeklyRecap =
       sent: { count: number; valueUsd: number };
       received: { count: number; valueUsd: number };
       tokens: RecapToken[];
+      unlisted: { count: number; valueUsd: number };
       movers: Movers;
     };
 
@@ -314,12 +315,15 @@ async function pages<T>(path: string, pick: (row: Record<string, unknown>) => T 
 export async function getWeeklyRecap(wallet: string, now = new Date()): Promise<WeeklyRecap> {
   if (!env.COINGECKO_API_KEY) return { available: false };
   const { start, end } = lastFullWeek(now);
-  const key = `cg:recap:${wallet}:${iso(start)}`;
+  const key = `cg:recap2:${wallet}:${iso(start)}`;
   const cached = await CacheService.get<WeeklyRecap>(key);
   if (cached) return cached;
 
-  const held = await balances(wallet);
-  if (held === null) return { available: false };
+  const all = await balances(wallet);
+  if (all === null) return { available: false };
+  // Airdropped spam is never listed on CoinGecko: keep it out of the totals and the list.
+  const held = all.filter((b) => b.coinId);
+  const spam = all.filter((b) => !b.coinId);
   const priceBy = new Map(held.map((b) => [b.address, b]));
   const range = `from=${iso(start)}&to=${iso(end)}`;
 
@@ -391,6 +395,7 @@ export async function getWeeklyRecap(wallet: string, now = new Date()): Promise<
     sent: { count: out.length, valueUsd: sum(out, "valueUsd") },
     received: { count: inn.length, valueUsd: sum(inn, "valueUsd") },
     tokens,
+    unlisted: { count: spam.length, valueUsd: spam.reduce((a, b) => a + b.valueUsd, 0) },
     movers,
   };
   await CacheService.set(key, recap, 6 * 3600);

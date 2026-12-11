@@ -143,7 +143,7 @@
         <button class="ghost" type="button" id="connect">Connect Phantom</button>
         <button class="primary" type="submit">Show</button>
       </form>
-      <div class="chips"><button class="chip" type="button" id="sampleWallet">Try Stealf's rewards wallet</button></div>
+      <div class="chips"><button class="chip" type="button" id="sampleWallet">Try toly's wallet (Solana co-founder)</button></div>
     </div>
     <div id="walletOut"></div>
   </section>
@@ -153,7 +153,7 @@
 <script>
 const ATTR = '<a class="attr" target="_blank" rel="noopener" href="https://www.coingecko.com/en/api/?utm_source=stealf&utm_medium=referral">Powered by CoinGecko API</a>';
 const TONE = { good: 'var(--gain)', neutral: 'var(--ink2)', warn: 'var(--warn)', bad: 'var(--loss)' };
-const SAMPLE_WALLET = '6xCYumVooZWBNRVMwhK8YboiTYQbQ9HWkBQXPydTvXw8';
+const SAMPLE_WALLET = '86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY';
 const CHIPS = [
   ['META', 'METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta'],
   ['BONK', 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'],
@@ -351,7 +351,8 @@ async function showWallet(address) {
           '<div class="kv"><span>Sent</span><span>' + moved(r.sent, 'Nothing sent') + '</span></div>' +
           '<div class="kv"><span>Received</span><span>' + moved(r.received, 'Nothing received') + '</span></div></div>' +
         '<div class="card"><h2>Tokens last week</h2>' + (r.tokens.length ? r.tokens.map((t) =>
-          '<div class="kv"><span>' + esc(t.symbol) + ' <span class="muted">' + money(t.valueUsd) + '</span></span><span class="' + tone(t.weekChangeUsd) + '">' + (t.weekChangeUsd == null ? '—' : signed(t.weekChangeUsd) + ' <span class="muted">' + pct(t.weekChangePercent) + '</span>') + '</span></div>').join('') : '<p class="hint">No tokens.</p>') + '</div>' +
+          '<div class="kv"><span>' + esc(t.symbol) + ' <span class="muted">' + money(t.valueUsd) + '</span></span><span class="' + tone(t.weekChangeUsd) + '">' + (t.weekChangeUsd == null ? '—' : signed(t.weekChangeUsd) + ' <span class="muted">' + pct(t.weekChangePercent) + '</span>') + '</span></div>').join('') : '<p class="hint">No tokens.</p>') +
+          (r.unlisted && r.unlisted.count ? '<p class="hint">' + r.unlisted.count + ' other token' + (r.unlisted.count > 1 ? 's' : '') + ' not listed on CoinGecko, left out of the totals (often airdropped spam).</p>' : '') + '</div>' +
       '</div>' +
       (r.movers.available ? '<div class="two">' +
         '<div class="card"><h2>Top 5 of the week</h2><p class="hint">Biggest gains among the ' + r.movers.universe + ' largest Solana tokens.</p><div class="movers">' + moversHtml(r.movers.top) + '</div></div>' +

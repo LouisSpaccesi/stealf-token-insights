@@ -111,7 +111,7 @@ Open http://localhost:8787. The web demo has the same three parts as the app:
 
 - **Check a token**: META loads first. Read the Quick look, then **See details** for the safety card, the live trades (refreshed every 20 s) and the top holders. Paste any new pump.fun mint to see a caution.
 - **Popular today**: tokens people trade most on Solana today, with safety badges; click one to check it.
-- **My wallet**: **Connect Phantom**, paste any address, or try Stealf's rewards wallet, to see the weekly recap (activity, each token's move, top 5 / bottom 5 of the week) and the PnL.
+- **My wallet**: **Connect Phantom**, paste any address, or try toly's wallet (Solana co-founder), to see the weekly recap (activity, each token's move, top 5 / bottom 5 of the week) and the PnL.
 
 From the terminal:
 
