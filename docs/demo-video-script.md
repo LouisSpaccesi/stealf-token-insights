@@ -3,7 +3,7 @@
 Video: `stealf-coingecko-tour-silent.mp4` (silent, 2:05). Read at a calm pace; each block starts at the time shown.
 
 **0:00 — Home**
-Hi, I'm Louis, founder of Stealf. Stealf is a mobile wallet on Solana that keeps your money private, with a public balance and a private one. For this hackathon, we built a set of tools on the CoinGecko API, made for people who are new to crypto.
+Hi, I'm Louis, founder of Stealf. Stealf is a mobile wallet on Solana that keeps your money private, already used by over 1,000 people. For this hackathon, we built a set of tools on the CoinGecko API, useful for experienced users and easy to understand for beginners.
 
 **0:07 — Weekly recap**
 Every Monday, you get a recap of your week, in plain words. How much your wallet went up or down, what you bought, sold and sent, and how each token you hold moved. Then the top five and bottom five of the week, picked only among the hundred biggest real Solana tokens, so no random coins.

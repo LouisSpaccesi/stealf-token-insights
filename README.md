@@ -6,7 +6,7 @@ Long Tail hackathon (CoinGecko API × Superteam), **Consumer Apps** track.
 
 - **Live app:** Stealf on [Google Play](https://play.google.com/store/apps/details?id=com.stealf.app) and [TestFlight](https://testflight.apple.com/join/TXbFmeER) (the hackathon build with the feature switched on is shown in the video)
 - **Web demo of the same engine:** _hosted link added at submission_, or run it locally in two minutes, see [Run it](#run-it)
-- **Demo video (2 min):** _link added at submission_
+- **Demo video (2 min):** https://youtu.be/EsZK8y5nLkU
 
 ## The problem
 
